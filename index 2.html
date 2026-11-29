@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183c30"><meta name="description" content="Gestionale personale per cantieri, clienti, preventivi e spese">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Cantiere Pro</title>
+<style>
+:root{--green:#183c30;--green2:#245943;--bg:#f3f5f2;--card:#fff;--ink:#17231d;--muted:#69766e;--line:#e1e7e2;--red:#a33b32}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--green);color:white;padding:18px 17px 20px;position:sticky;top:0;z-index:5}header .top{display:flex;align-items:center;gap:11px}header .logo{width:42px;height:42px;border-radius:13px;background:#ffffff1c;display:grid;place-items:center;font-size:23px}header h1{font-size:19px;margin:0}header small{opacity:.75}.wrap{max-width:760px;margin:auto;padding:15px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}.stat small,.muted{color:var(--muted)}.stat strong{display:block;font-size:21px;margin-top:5px}.green{color:var(--green2)}.red{color:var(--red)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:10}nav button{border:0;background:none;color:var(--muted);font-size:11px;padding:5px 3px;display:grid;gap:3px;justify-items:center}nav button span{font-size:20px}nav button.active{color:var(--green);font-weight:700}
+h2{font-size:19px;margin:5px 0 12px}h3{font-size:16px;margin:0 0 10px}.section{display:none}.section.active{display:block}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}
+button,.btn{border:0;border-radius:10px;background:var(--green);color:#fff;padding:11px 14px;font-weight:650;font-size:14px;cursor:pointer}.btn.secondary,button.secondary{background:#e8eee9;color:var(--green)}button.danger{background:#f8e9e7;color:var(--red)}button.small{padding:7px 10px;font-size:12px}
+form{display:grid;gap:10px}label{font-size:13px;color:var(--muted);display:grid;gap:5px}input,select,textarea{width:100%;padding:12px;border:1px solid #d5ded7;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}textarea{min-height:75px} .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.empty{padding:22px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd6ce;border-radius:14px}.total{font-size:25px;font-weight:750;color:var(--green)}.pill{font-size:11px;padding:4px 8px;border-radius:99px;background:#e8eee9;color:var(--green)}
+dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,480px);box-shadow:0 20px 70px #0004}dialog::backdrop{background:#0006}.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="logo">🏗️</div><div><h1>Cantiere Pro</h1><small>Il tuo gestionale personale</small></div></div></header>
+<main class="wrap">
+<section id="home" class="section active">
+<h2>Panoramica</h2><div class="stats">
+<div class="stat"><small>Clienti</small><strong id="sClients">0</strong></div>
+<div class="stat"><small>Cantieri</small><strong id="sJobs">0</strong></div>
+<div class="stat"><small>Valore lavori</small><strong id="sRevenue">€ 0</strong></div>
+<div class="stat"><small>Spese registrate</small><strong id="sCosts">€ 0</strong></div></div>
+<div class="card"><div class="row"><h3>Lavori recenti</h3><span class="pill">Riepilogo</span></div><div id="recent"></div></div>
+<div class="card" style="margin-top:12px"><h3>Strumenti</h3><div class="actions"><button onclick="show('quote')">＋ Nuovo preventivo</button><button class="secondary" onclick="show('jobs')">＋ Nuovo cantiere</button></div></div>
+</section>
+<section id="clients" class="section"><div class="row"><h2>Clienti</h2><button onclick="openForm('client')">＋ Aggiungi</button></div><div class="card" id="clientList"></div></section>
+<section id="jobs" class="section"><div class="row"><h2>Cantieri</h2><button onclick="openForm('job')">＋ Aggiungi</button></div><div id="jobList" class="card"></div></section>
+<section id="quote" class="section"><h2>Calcolatore preventivi</h2><div class="card"><form id="quoteForm">
+<label>Descrizione lavoro<input id="qName" required placeholder="Es. Rifacimento copertura"></label>
+<div class="grid2"><label>Ore manodopera<input id="qHours" type="number" min="0" step=".5" value="8"></label><label>Tariffa oraria (€)<input id="qRate" type="number" min="0" step=".5" value="35"></label></div>
+<div class="grid2"><label>Materiali (€)<input id="qMat" type="number" min="0" step=".01" value="0"></label><label>Altri costi (€)<input id="qOther" type="number" min="0" step=".01" value="0"></label></div>
+<label>Ricarico (%)<input id="qMargin" type="number" min="0" step="1" value="20"></label>
+<div class="stat"><small>Prezzo suggerito (IVA esclusa)</small><div class="total" id="qTotal">€ 336,00</div></div>
+<button type="submit">Salva come cantiere</button><button type="button" class="secondary" onclick="printQuote()">Stampa / salva PDF</button>
+</form></div></section>
+<section id="costs" class="section"><div class="row"><h2>Spese</h2><button onclick="openForm('cost')">＋ Aggiungi</button></div><div class="card" id="costList"></div></section>
+<section id="report" class="section"><h2>Bilancio</h2><div class="card"><div class="row"><span class="muted">Valore lavori inseriti</span><strong id="rRevenue">€ 0</strong></div><div class="row" style="margin-top:12px"><span class="muted">Spese registrate</span><strong class="red" id="rCosts">€ 0</strong></div><hr style="border:0;border-top:1px solid var(--line);margin:15px 0"><small class="muted">Differenza provvisoria</small><div class="total" id="rProfit">€ 0</div><p class="muted" style="font-size:12px">Non è utile netto né contabilità fiscale: non include imposte, contributi, costi non registrati o verifica degli incassi.</p></div>
+<div class="card" style="margin-top:12px"><h3>Backup dati</h3><p class="muted">Esporta una copia dei tuoi dati sul telefono o su iCloud Drive. Importa un backup per recuperarli.</p><div class="actions"><button onclick="exportData()">Esporta backup</button><button class="secondary" onclick="document.getElementById('importFile').click()">Importa backup</button><input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)"></div></div>
+</section>
+</main>
+<nav>
+<button class="active" data-page="home" onclick="show('home')"><span>⌂</span>Home</button>
+<button data-page="clients" onclick="show('clients')"><span>♙</span>Clienti</button>
+<button data-page="jobs" onclick="show('jobs')"><span>🏗</span>Cantieri</button>
+<button data-page="quote" onclick="show('quote')"><span>▤</span>Preventivi</button>
+<button data-page="costs" onclick="show('costs')"><span>€</span>Spese</button>
+<button data-page="report" onclick="show('report')"><span>▥</span>Bilancio</button>
+</nav>
+<dialog id="modal"><h3 id="modalTitle">Aggiungi</h3><form id="modalForm"></form><div class="dialog-actions"><button class="secondary" onclick="modal.close()" type="button">Annulla</button><button id="modalSave" type="button">Salva</button></div></dialog>
+<script>
+const KEY='cantiereProData_v1';let data={clients:[],jobs:[],costs:[]},modalType='';
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v)data={...data,...v}}catch(e){}render()}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function show(id){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const rev=data.jobs.reduce((s,x)=>s+Number(x.amount||0),0),cost=data.costs.reduce((s,x)=>s+Number(x.amount||0),0);
+ $('sClients').textContent=data.clients.length;$('sJobs').textContent=data.jobs.length;$('sRevenue').textContent=money(rev);$('sCosts').textContent=money(cost);
+ $('rRevenue').textContent=money(rev);$('rCosts').textContent=money(cost);$('rProfit').textContent=money(rev-cost);
+ $('recent').innerHTML=data.jobs.length?data.jobs.slice(-5).reverse().map(j=>`<div class="item"><div class="row"><strong>${esc(j.name)}</strong><b>${money(j.amount)}</b></div><small>${esc(j.client||'Cliente non specificato')} · ${esc(j.status||'Da iniziare')}</small></div>`).join(''):'<div class="empty">Nessun cantiere inserito.</div>';
+ $('clientList').innerHTML=data.clients.length?data.clients.map((c,i)=>`<div class="item"><div class="row"><div><strong>${esc(c.name)}</strong><small>${esc(c.phone||'')} ${c.email?'· '+esc(c.email):''}</small></div><button class="danger small" onclick="del('clients',${i})">Elimina</button></div></div>`).join(''):'<div class="empty">Aggiungi il primo cliente.</div>';
+ $('jobList').innerHTML=data.jobs.length?data.jobs.map((j,i)=>`<div class="item"><div class="row"><div><strong>${esc(j.name)}</strong><small>${esc(j.client||'Cliente non specificato')} · ${esc(j.status||'Da iniziare')}</small><div class="green"><b>${money(j.amount)}</b></div></div><button class="danger small" onclick="del('jobs',${i})">Elimina</button></div></div>`).join(''):'<div class="empty">Nessun cantiere. Crea la prima commessa.</div>';
+ $('costList').innerHTML=data.costs.length?data.costs.map((c,i)=>`<div class="item"><div class="row"><div><strong>${esc(c.desc)}</strong><small>${esc(c.job||'Generale')} · ${esc(c.date||'')}</small></div><b class="red">${money(c.amount)}</b><button class="danger small" onclick="del('costs',${i})">×</button></div></div>`).join(''):'<div class="empty">Nessuna spesa registrata.</div>';
+}
+function del(type,i){if(confirm('Eliminare questa voce?')){data[type].splice(i,1);save()}}
+function openForm(type){modalType=type;const f=$('modalForm');f.innerHTML='';$('modalTitle').textContent=type==='client'?'Nuovo cliente':type==='job'?'Nuovo cantiere':'Nuova spesa';
+ let fields=type==='client'?[['name','Nome / azienda','text',true],['phone','Telefono','tel'],['email','Email','email'],['address','Indirizzo','text']]:type==='job'?[['name','Nome del lavoro','text',true],['client','Cliente','text'],['amount','Importo concordato (€)','number',true],['status','Stato','select']]:[['desc','Descrizione spesa','text',true],['amount','Importo (€)','number',true],['job','Cantiere (facoltativo)','text'],['date','Data','date']];
+ fields.forEach(([id,label,t,req])=>{let l=document.createElement('label');l.textContent=label;let input;if(t==='select'){input=document.createElement('select');['Da iniziare','In corso','Completato','Sospeso'].forEach(v=>{let o=document.createElement('option');o.textContent=v;input.append(o)})}else{input=document.createElement('input');input.type=t}input.id='f_'+id;input.required=!!req;if(id==='date')input.value=new Date().toISOString().slice(0,10);l.append(input);f.append(l)});
+ $('modalSave').onclick=()=>{const obj={};fields.forEach(([id])=>obj[id]=$('f_'+id).value.trim());if(!f.reportValidity())return;if(obj.amount!==undefined&&Number(obj.amount)<0)return alert('L’importo non può essere negativo.');if(obj.amount!==undefined)obj.amount=Number(obj.amount);data[type==='client'?'clients':type==='job'?'jobs':'costs'].push(obj);save();modal.close()};
+ $('modal').showModal()
+}
+function quoteAmount(){let base=(+$('qHours').value||0)*(+$('qRate').value||0)+(+$('qMat').value||0)+(+$('qOther').value||0);return base*(1+(+$('qMargin').value||0)/100)}
+function updateQuote(){$('qTotal').textContent=money(quoteAmount())}
+$('quoteForm').addEventListener('input',updateQuote);
+$('quoteForm').addEventListener('submit',e=>{e.preventDefault();data.jobs.push({name:$('qName').value,amount:quoteAmount(),status:'Da iniziare'});save();$('qName').value='';show('jobs');alert('Preventivo aggiunto ai cantieri.');});
+function printQuote(){const name=$('qName').value||'Preventivo';const base=(+$('qHours').value||0)*(+$('qRate').value||0);const html=`<h1>CANTIERE PRO</h1><h2>Preventivo: ${esc(name)}</h2><p>Manodopera: ${money(base)}</p><p>Materiali: ${money(+$('qMat').value||0)}</p><p>Altri costi: ${money(+$('qOther').value||0)}</p><p>Ricarico: ${$('qMargin').value}%</p><h2>Totale IVA esclusa: ${money(quoteAmount())}</h2><p>Data: ${new Date().toLocaleDateString('it-IT')}</p>`;const w=window.open('','_blank');if(!w)return alert('Consenti l’apertura della finestra per stampare il PDF.');w.document.write(`<html><head><title>${esc(name)}</title><style>body{font:16px Arial;padding:40px}h1{color:#183c30}</style></head><body>${html}<script>window.print()<\/script></body></html>`);w.document.close()}
+function exportData(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-cantiere-pro-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.clients)||!Array.isArray(d.jobs)||!Array.isArray(d.costs))throw 0;if(confirm('Sostituire i dati attuali con il backup?')){data=d;save();alert('Backup importato.')}}catch(err){alert('File di backup non valido.')}};r.readAsText(file);e.target.value=''}
+load();updateQuote();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
